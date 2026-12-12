@@ -12,7 +12,7 @@ export class PgDenseStore implements DenseStore {
     const vec = `[${query.join(",")}]`;
     const rows = await this.db.execute<{ id: string; score: number }>(sql`
       select id, 1 - (embedding <=> ${vec}::extensions.vector) as score
-      from rag_chunks
+      from morplan.rag_chunks
       where strategy = ${strategy} and model = ${model}
       order by embedding <=> ${vec}::extensions.vector
       limit ${k}`);

@@ -1,11 +1,12 @@
 "use server";
 
 import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
+import { workspaces } from "@/db/schema";
 import { confirmsDeletion, passwordChangeSchema, profileSchema } from "@/lib/account";
 import { requireAccount } from "@/lib/auth";
 import { clientId } from "@/lib/security/guard";
@@ -80,17 +81,21 @@ export async function deleteAccount(_prev: FormState, fd: FormData): Promise<For
   }
   const busy = await throttled(account.id);
   if (busy) return { error: busy };
-  // Saved plans go with the user (workspaces.user_id references auth.users ON DELETE CASCADE).
-  // Shared links are anonymous snapshots and are not tied to the account.
+  // Shared-Supabase guardrail: when auth.users is shared with other apps, scrub only
+  // MorPlan's workspace row and sign out instead of deleting the shared auth.users record.
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const secretKey = process.env.SUPABASE_SECRET_KEY;
-    if (url && secretKey) {
-      const admin = createAdminClient(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
-      const { error } = await admin.auth.admin.deleteUser(account.id);
-      if (error) throw error;
+    if (process.env.SHARED_AUTH_PROJECT === "true") {
+      await db.delete(workspaces).where(eq(workspaces.userId, account.id));
     } else {
-      await db.execute(sql`delete from auth.users where id = ${account.id}`);
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const secretKey = process.env.SUPABASE_SECRET_KEY;
+      if (url && secretKey) {
+        const admin = createAdminClient(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
+        const { error } = await admin.auth.admin.deleteUser(account.id);
+        if (error) throw error;
+      } else {
+        await db.execute(sql`delete from auth.users where id = ${account.id}`);
+      }
     }
   } catch (e) {
     console.error("account delete failed", e instanceof Error ? e.message : e);

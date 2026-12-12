@@ -39,12 +39,12 @@ export async function rateLimit(l: Limit, id: string): Promise<{ ok: boolean; re
   const retryAfter = Math.ceil((windowStart.getTime() + windowMs - now) / 1000);
   try {
     const rows = await db.execute<{ count: number }>(sql`
-      insert into rate_limits (key, window_start, count)
+      insert into morplan.rate_limits (key, window_start, count)
       values (${hashKey(l.bucket, id)}, ${windowStart.toISOString()}, 1)
-      on conflict (key, window_start) do update set count = rate_limits.count + 1
+      on conflict (key, window_start) do update set count = morplan.rate_limits.count + 1
       returning count`);
     // Opportunistic clean-up of old windows (about 1 request in 50).
-    if (Math.random() < 0.02) await db.execute(sql`delete from rate_limits where window_start < now() - interval '1 day'`);
+    if (Math.random() < 0.02) await db.execute(sql`delete from morplan.rate_limits where window_start < now() - interval '1 day'`);
     return { ok: Number([...rows][0]?.count ?? 0) <= l.limit, retryAfter };
   } catch {
     return { ok: true, retryAfter: 0 };

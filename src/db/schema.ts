@@ -1,4 +1,7 @@
-import { customType, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { customType, index, integer, jsonb, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+/** All MorPlan tables live in their own `morplan` schema (shared Supabase project with HarnKan, SlipJot, FactFit). */
+export const morplan = pgSchema("morplan");
 
 /** pgvector column without a fixed dimension, so local (384) and Gemini (768) embeddings can coexist. */
 const vector = customType<{ data: number[]; driverData: string }>({
@@ -8,7 +11,7 @@ const vector = customType<{ data: number[]; driverData: string }>({
 });
 
 /** Immutable read-only snapshots behind /s/<id>. */
-export const shares = pgTable("shares", {
+export const shares = morplan.table("shares", {
   id: text("id").primaryKey(),
   term: text("term").notNull(),
   name: text("name").notNull(),
@@ -17,14 +20,14 @@ export const shares = pgTable("shares", {
 });
 
 /** A signed-in student's whole workspace (plans + imported sections), one row per user. */
-export const workspaces = pgTable("workspaces", {
+export const workspaces = morplan.table("workspaces", {
   userId: uuid("user_id").primaryKey(),
   data: jsonb("data").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** RAG chunks for each chunking strategy, with one embedding per model. */
-export const ragChunks = pgTable(
+export const ragChunks = morplan.table(
   "rag_chunks",
   {
     id: text("id").notNull(),
@@ -39,7 +42,7 @@ export const ragChunks = pgTable(
 );
 
 /** Anonymous usage counters for the README (no personal data). */
-export const events = pgTable("events", {
+export const events = morplan.table("events", {
   id: uuid("id").primaryKey().defaultRandom(),
   kind: text("kind").notNull(),
   meta: jsonb("meta"),
@@ -50,7 +53,7 @@ export const events = pgTable("events", {
  * Fixed-window request counters. `key` is a salted SHA-256 of bucket + client,
  * so no IP address or user id is stored in clear.
  */
-export const rateLimits = pgTable(
+export const rateLimits = morplan.table(
   "rate_limits",
   {
     key: text("key").notNull(),
@@ -65,7 +68,7 @@ export const rateLimits = pgTable(
  * were read from a link and wait for the reader to confirm; `shared` rows are
  * visible to everyone. electives/minors rows point at a curriculum via parent_id.
  */
-export const curricula = pgTable(
+export const curricula = morplan.table(
   "curricula",
   {
     id: text("id").primaryKey(),
@@ -94,7 +97,7 @@ export const curricula = pgTable(
  * Regulation documents per university for the Q&A: read from a university link (shared once confirmed)
  * or by the owner. Uploads and pasted text never come here; they stay in the student's request.
  */
-export const regulations = pgTable(
+export const regulations = morplan.table(
   "regulations",
   {
     id: text("id").primaryKey(),
