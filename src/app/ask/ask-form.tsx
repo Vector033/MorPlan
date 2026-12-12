@@ -71,6 +71,7 @@ function UniversityBar() {
           value={name}
           maxLength={100}
           autoComplete="off"
+          enterKeyHint="search"
           onChange={(e) => setName(e.target.value)}
         />
       </label>
@@ -220,6 +221,7 @@ function Questions({ university, compact }: { university: string; compact: boole
           placeholder="เช่น ถอนวิชาได้ถึงวันไหน"
           value={q}
           maxLength={500}
+          enterKeyHint="send"
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

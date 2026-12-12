@@ -61,7 +61,21 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getClaims();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const claims = supabase.auth.getClaims();
+    void claims.catch(() => {});
+    await Promise.race([
+      claims,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("auth timeout")), 3_000);
+      }),
+    ]);
+  } catch {
+    // Keep serving public pages and CSP headers when Supabase Auth stalls or is offline.
+  } finally {
+    clearTimeout(timer);
+  }
   return response;
 }
 

@@ -5,7 +5,7 @@ import { readDocument } from "@/lib/curriculum/read";
 import { MAX_UPLOAD_BYTES, readPasted, readPdf, readUrl, SourceError, type SourceText } from "@/lib/curriculum/source";
 import { getShared, savePending } from "@/lib/curriculum/store";
 import { getLlm } from "@/lib/rag/llm";
-import { guardMutation, LIMITS } from "@/lib/security/rate-limit";
+import { guardMutation, LIMITS, readJsonBody } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -32,7 +32,9 @@ const body = z
 export async function POST(request: Request) {
   const blocked = await guardMutation(request, LIMITS.curriculumRead);
   if (blocked) return blocked;
-  const parsed = body.safeParse(await request.json().catch(() => null));
+  const raw = await readJsonBody(request, 4_500_000);
+  if (!raw.ok) return raw.response;
+  const parsed = body.safeParse(raw.data);
   if (!parsed.success) return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง ตรวจชื่อมหาวิทยาลัย คณะ สาขา ปีรหัส และเอกสารที่ใส่" }, { status: 400 });
   const { kind, university, faculty, major, cohort, parentId, source } = parsed.data;
 

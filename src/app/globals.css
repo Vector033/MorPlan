@@ -140,6 +140,14 @@ a {
   text-underline-position: from-font;
 }
 
+a,
+button,
+[role="button"],
+summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 ::selection {
   background: var(--color-accent-soft);
   color: var(--color-ink);

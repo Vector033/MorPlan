@@ -15,6 +15,9 @@ export async function POST(request: Request) {
   if (blocked) return blocked;
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad event" }, { status: 400 });
-  await db.insert(events).values({ kind: parsed.data.kind, meta: parsed.data.count ? { count: parsed.data.count } : null });
+  await db
+    .insert(events)
+    .values({ kind: parsed.data.kind, meta: parsed.data.count ? { count: parsed.data.count } : null })
+    .catch(() => {});
   return new NextResponse(null, { status: 204 });
 }

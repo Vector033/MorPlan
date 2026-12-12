@@ -68,3 +68,23 @@ export async function guardMutation(request: Request, l: Limit, id = clientId(re
   }
   return null;
 }
+
+/** Parses a JSON request body bounded by `maxBytes` (checking both content-length and byte length). */
+export async function readJsonBody(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; data: unknown } | { ok: false; response: NextResponse }> {
+  const len = Number(request.headers.get("content-length"));
+  if (Number.isFinite(len) && len > maxBytes) {
+    return { ok: false, response: NextResponse.json({ error: "too large" }, { status: 413 }) };
+  }
+  const text = await request.text();
+  if (Buffer.byteLength(text, "utf8") > maxBytes) {
+    return { ok: false, response: NextResponse.json({ error: "too large" }, { status: 413 }) };
+  }
+  try {
+    return { ok: true, data: JSON.parse(text) };
+  } catch {
+    return { ok: false, response: NextResponse.json({ error: "invalid json" }, { status: 400 }) };
+  }
+}

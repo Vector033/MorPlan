@@ -123,7 +123,7 @@ export function ExportBar({ calendarRef }: { calendarRef: RefObject<HTMLDivEleme
         ref={icsDialog}
         aria-labelledby={`${id}h`}
         onClick={(e) => e.target === icsDialog.current && icsDialog.current?.close()}
-        className="anim-modal m-auto w-[min(26rem,calc(100vw-1.5rem))] rounded-md border border-line bg-white p-0 text-ink shadow-lg backdrop:bg-ink/40"
+        className="anim-modal m-auto w-[min(26rem,calc(100vw-1.5rem))] overscroll-contain rounded-md border border-line bg-white p-0 text-ink shadow-lg backdrop:bg-ink/40"
       >
         <form
           className="flex flex-col gap-3 p-5"
@@ -183,7 +183,7 @@ export function ExportBar({ calendarRef }: { calendarRef: RefObject<HTMLDivEleme
       {celebration && (
         <div
           aria-live="polite"
-          className="anim-rise pointer-events-auto fixed bottom-36 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-ok/30 bg-white py-1.5 pr-2.5 pl-2 text-sm font-medium whitespace-nowrap text-ink shadow-lg md:bottom-6"
+          className="anim-rise pointer-events-auto fixed bottom-36 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-ok/30 bg-white py-1.5 pr-2.5 pl-2 text-sm font-medium whitespace-nowrap text-ink shadow-lg md:bottom-6"
         >
           <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ok-soft text-ok">
             <CheckIcon className="size-3.5" />

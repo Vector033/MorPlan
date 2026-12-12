@@ -29,7 +29,7 @@ export function LoginForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <label className="block">
         <span className="label">อีเมล</span>
-        <input name="email" type="email" required autoComplete="email" className="input" />
+        <input name="email" type="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} className="input" />
       </label>
       <PasswordField
         label="รหัสผ่านของ MorPlan"

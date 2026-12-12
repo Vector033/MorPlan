@@ -16,5 +16,11 @@ export async function GET(request: Request) {
   const bundled: RegDoc[] = isCmu(university)
     ? [...loadDocs().values()].map((d) => ({ id: d.id, title: d.title, kind: d.kind, sourceUrl: d.url, readAt: "" }))
     : [];
-  return NextResponse.json({ docs: [...bundled, ...(await listShared(university))] });
+  let shared: RegDoc[] = [];
+  try {
+    shared = await listShared(university);
+  } catch (e) {
+    console.error("regulations listShared failed:", e instanceof Error ? e.message : "unknown");
+  }
+  return NextResponse.json({ docs: [...bundled, ...shared] });
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isPrivateIp } from "../security/net";
 import { academicUrl, fetchAcademic, isCmu, linkAlive, verifyUniversity } from "./university";
 
 describe("academicUrl", () => {
@@ -131,5 +132,45 @@ describe("fetchAcademic", () => {
     expect(await fetchAcademic("https://cs.x.ac.th/", off.fetchFn)).toBeNull();
     expect(off.seen).toEqual(["https://cs.x.ac.th/"]);
     expect(await fetchAcademic("https://example.com/", ok.fetchFn)).toBeNull();
+  });
+
+  it("blocks private DNS targets and https -> http redirect downgrades", async () => {
+    const ok = web({ "https://cs.x.ac.th/": [200, {}, "ok"] });
+    expect(await fetchAcademic("https://cs.x.ac.th/", ok.fetchFn, 4_000, async () => [{ address: "127.0.0.1" }])).toBeNull();
+    expect(ok.seen).toEqual([]);
+
+    const downgrade = web({ "https://cs.x.ac.th/": [302, { location: "http://cs.x.ac.th/plain" }], "http://cs.x.ac.th/plain": [200, {}, "plain"] });
+    expect(await fetchAcademic("https://cs.x.ac.th/", downgrade.fetchFn, 4_000, async () => [{ address: "202.28.24.1" }])).toBeNull();
+    expect(downgrade.seen).toEqual(["https://cs.x.ac.th/"]);
+  });
+});
+
+describe("isPrivateIp", () => {
+  it("flags private/reserved IPv4 and IPv6 addresses and allows public ones", () => {
+    for (const priv of [
+      "0.0.0.0",
+      "10.0.0.1",
+      "100.64.0.1",
+      "127.0.0.1",
+      "169.254.169.254",
+      "172.16.0.1",
+      "172.31.255.255",
+      "192.168.1.1",
+      "224.0.0.1",
+      "240.0.0.1",
+      "::",
+      "::1",
+      "fc00::1",
+      "fd12:3456::1",
+      "fe80::1%eth0",
+      "::ffff:127.0.0.1",
+      "::ffff:169.254.169.254",
+      "not-an-ip",
+    ]) {
+      expect(isPrivateIp(priv), priv).toBe(true);
+    }
+    for (const pub of ["1.1.1.1", "8.8.8.8", "172.32.0.1", "100.128.0.1", "202.28.24.1", "2406:3003:2000::1"]) {
+      expect(isPrivateIp(pub), pub).toBe(false);
+    }
   });
 });

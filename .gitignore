@@ -57,3 +57,12 @@ next-env.d.ts
 
 # Google OAuth client secret downloads: keep out of git (the values live in Supabase).
 client_secret*.json
+/brag-output/
+
+# Local AI agent handoff / internal planning docs (kept on disk, excluded from public repo)
+/CLAUDE.md
+/CLAUDE_DESIGN_GUIDE.md
+/HANDOFF.md
+/.impeccable/
+/.superpowers/
+/docs/superpowers/

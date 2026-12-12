@@ -265,7 +265,7 @@ function ImportFormReady() {
               </div>
             )}
             <textarea
-              className="input min-h-40 font-mono text-xs"
+              className="input min-h-40 font-mono text-base sm:text-xs"
               placeholder={"วางหน้าผลค้นหารายวิชาจากเว็บลงทะเบียนของมหาวิทยาลัยคุณ ทั้งหน้าก็ได้\nCS101  INTRO COMP PROG  001  000  3  TuF  0800-0930  A101 …"}
               value={text}
               onChange={(e) => {

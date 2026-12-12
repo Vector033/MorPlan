@@ -112,6 +112,33 @@ export default function AboutPage() {
           เพื่อดูว่ามีคนใช้จริงไหม <span className="whitespace-nowrap">คำถามที่ถามจะไม่ถูกเก็บ</span>
         </p>
       </section>
+
+      <section>
+        <h2 className="mb-3 border-t border-line pt-3 text-heading font-bold">ความเป็นส่วนตัว ผู้ให้บริการภายนอก และการใช้ AI (PDPA)</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong className="text-ink">ผู้ให้บริการที่ร่วมประมวลผล (Subprocessors):</strong>{" "}
+            <strong>Vercel</strong> (โฮสติ้งและเซิร์ฟเวอร์ประมวลผล),{" "}
+            <strong>Supabase</strong> (ระบบบัญชีและฐานข้อมูล Postgres),{" "}
+            <strong>Google Gemini API</strong> (ช่วยอ่านตาราง หลักสูตร และสรุปคำตอบเมื่อเปิดใช้), และ{" "}
+            <strong>Google OAuth</strong> (เฉพาะเมื่อเลือกเข้าสู่ระบบด้วย Google)
+          </li>
+          <li>
+            <strong className="text-ink">คุกกี้และที่เก็บข้อมูลบนเบราว์เซอร์:</strong>{" "}
+            ใช้คุกกี้ <code className="font-mono text-xs">sb-morplan-auth</code> (<code className="font-mono text-xs">HttpOnly</code>,{" "}
+            <code className="font-mono text-xs">SameSite=Lax</code>) เฉพาะสำหรับคงสถานะการเข้าสู่ระบบ ไม่มีคุกกี้โฆษณาหรือติดตามพฤติกรรม ส่วนผู้ใช้ที่ไม่ได้เข้าสู่ระบบ
+            แผนเรียนจะเก็บไว้ใน <code className="font-mono text-xs">localStorage</code> ของเบราว์เซอร์เท่านั้น
+          </li>
+          <li>
+            <strong className="text-ink">สิทธิเจ้าของข้อมูล (PDPA):</strong>{" "}
+            หากเข้าสู่ระบบแล้ว คุณสามารถล้างข้อมูลพื้นที่ทำงานหรือลบบัญชีพร้อมข้อมูลทั้งหมดได้ทันทีที่หน้า{" "}
+            <a href="/account?tab=data" className="link">
+              บัญชีของฉัน
+            </a>{" "}
+            และผู้ใช้ทั่วไปสามารถล้างข้อมูลจากเบราว์เซอร์ได้เองทุกเมื่อ
+          </li>
+        </ul>
+      </section>
     </main>
   );
 }

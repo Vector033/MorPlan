@@ -20,5 +20,6 @@ export async function POST(request: Request) {
   const result = await confirm(id, cohortFrom, cohortTo);
   if (result === "missing") return NextResponse.json({ error: "ไม่พบรายการที่รอยืนยัน" }, { status: 404 });
   if (result === "range") return NextResponse.json({ error: "ช่วงปีรหัสไม่ถูกต้อง ปีสิ้นสุดต้องไม่น้อยกว่าปีเริ่ม" }, { status: 422 });
+  if (result === "cap") return NextResponse.json({ error: "มหาวิทยาลัยนี้มีหลักสูตรที่แชร์ครบโควตาแล้ว ใช้หลักสูตรที่มีอยู่หรืออัปโหลดไฟล์ใช้ส่วนตัว" }, { status: 422 });
   return NextResponse.json({ ok: true });
 }

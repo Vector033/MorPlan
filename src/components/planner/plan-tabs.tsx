@@ -8,7 +8,7 @@ import { MAX_PLANS, planSections } from "@/lib/workspace/reducer";
 import { useWorkspace } from "./workspace-context";
 
 export function PlanTabs() {
-  const { ws, dispatch, plan, sync } = useWorkspace();
+  const { ws, dispatch, plan, sync, retrySync } = useWorkspace();
   const [renaming, setRenaming] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLSpanElement>(null);
@@ -125,7 +125,14 @@ export function PlanTabs() {
         {sync === "loading" && "กำลังโหลด…"}
         {sync === "saving" && "กำลังบันทึก…"}
         {sync === "saved" && "บันทึกในบัญชีแล้ว"}
-        {sync === "error" && <span className="font-semibold text-ink">บันทึกในบัญชีไม่สำเร็จ ลองแก้อีกครั้งเมื่อเชื่อมต่อได้</span>}
+        {sync === "error" && (
+          <span className="inline-flex flex-wrap items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-ink">
+            <span>ซิงก์บัญชีไม่ได้ชั่วคราว ยังแก้ไขบนหน้านี้ต่อได้</span>
+            <button type="button" onClick={retrySync} className="link font-semibold">
+              ลองใหม่
+            </button>
+          </span>
+        )}
       </span>
     </div>
   );

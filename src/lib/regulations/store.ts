@@ -6,6 +6,7 @@ import { regulations } from "@/db/schema";
 import { boundTitle } from "@/lib/core/curriculum-limits";
 import { canonicalUniversity } from "@/lib/core/university";
 import { universityKey } from "@/lib/curriculum/rows";
+import { normalizeSourceUrl } from "@/lib/security/net";
 import { pagesSchema, type RegKind, type RegPage } from "./pages";
 
 export type RegDoc = { id: string; title: string; kind: string; sourceUrl: string | null; readAt: string };
@@ -55,12 +56,38 @@ export async function savePending(row: { university: string; title: string; kind
   return id;
 }
 
-/** Pending -> shared; false when the row is missing or already shared. */
-export async function confirmShared(id: string): Promise<boolean> {
+export const MAX_SHARED_REGULATIONS_PER_UNI = 25;
+
+/** Pending -> shared; dedupes by normalized sourceUrl and caps shared docs per university. */
+export async function confirmShared(id: string): Promise<"ok" | "missing" | "cap"> {
+  const [row] = await db
+    .select({ uniKey: regulations.uniKey, sourceUrl: regulations.sourceUrl })
+    .from(regulations)
+    .where(and(eq(regulations.id, id), eq(regulations.status, "pending")))
+    .limit(1);
+  if (!row) return "missing";
+
+  const sharedRows = await db
+    .select({ id: regulations.id, sourceUrl: regulations.sourceUrl })
+    .from(regulations)
+    .where(and(eq(regulations.status, "shared"), eq(regulations.uniKey, row.uniKey)));
+
+  if (row.sourceUrl) {
+    const norm = normalizeSourceUrl(row.sourceUrl);
+    if (sharedRows.some((s) => s.sourceUrl && normalizeSourceUrl(s.sourceUrl) === norm)) {
+      await db.delete(regulations).where(and(eq(regulations.id, id), eq(regulations.status, "pending")));
+      return "ok";
+    }
+  }
+  if (sharedRows.length >= MAX_SHARED_REGULATIONS_PER_UNI) {
+    await db.delete(regulations).where(and(eq(regulations.id, id), eq(regulations.status, "pending")));
+    return "cap";
+  }
+
   const rows = await db
     .update(regulations)
     .set({ status: "shared" })
     .where(and(eq(regulations.id, id), eq(regulations.status, "pending")))
     .returning({ id: regulations.id });
-  return rows.length > 0;
+  return rows.length > 0 ? "ok" : "missing";
 }

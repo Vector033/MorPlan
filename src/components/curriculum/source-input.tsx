@@ -76,7 +76,7 @@ export function SourceInput({ onRead, onError, disabled, tabs = ["url", "pdf", "
           <label className="label" htmlFor={`${id}txt`}>
             {textLabel}
           </label>
-          <textarea id={`${id}txt`} className="input min-h-32 text-xs" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea id={`${id}txt`} className="input min-h-32 text-base sm:text-xs" value={text} onChange={(e) => setText(e.target.value)} />
           <p className="mt-1 text-xs text-muted">{hint}</p>
         </div>
       )}

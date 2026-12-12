@@ -52,6 +52,7 @@ export function CourseSearch() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           inputMode="search"
+          enterKeyHint="search"
           autoComplete="off"
         />
       </div>

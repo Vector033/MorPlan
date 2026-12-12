@@ -13,6 +13,8 @@ export async function POST(request: Request) {
   if (blocked) return blocked;
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
-  if (!(await confirmShared(parsed.data.id))) return NextResponse.json({ error: "ไม่พบเอกสารที่รอยืนยัน อ่านจากลิงก์อีกครั้ง" }, { status: 404 });
+  const result = await confirmShared(parsed.data.id);
+  if (result === "missing") return NextResponse.json({ error: "ไม่พบเอกสารที่รอยืนยัน อ่านจากลิงก์อีกครั้ง" }, { status: 404 });
+  if (result === "cap") return NextResponse.json({ error: "มหาวิทยาลัยนี้มีเอกสารระเบียบที่แชร์ครบโควตาแล้ว อัปโหลดหรือวางข้อความใช้ส่วนตัวแทนได้" }, { status: 422 });
   return NextResponse.json({ ok: true });
 }

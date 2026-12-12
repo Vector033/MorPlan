@@ -141,7 +141,7 @@ export function SlotRow({ slot, say }: { slot: Slot; say: (s: string) => void })
             </label>
             <label className="flex flex-col gap-1 text-sm">
               หน่วยกิต
-              <input className="input w-20 tabular-nums" type="number" min={1} max={12} value={credits} onChange={(e) => setCredits(e.target.value)} />
+              <input className="input w-20 tabular-nums" type="number" inputMode="numeric" min={1} max={12} value={credits} onChange={(e) => setCredits(e.target.value)} />
             </label>
             <button type="submit" className="btn min-h-8" disabled={!validCode || !(cr > 0 && cr <= 12)}>
               บันทึกวิชา

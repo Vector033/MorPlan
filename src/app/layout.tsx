@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     "จัดตารางเรียนแบบลากวาง เตือนเวลาเรียนและวันสอบชน เทียบหลายแผน ดูหลักสูตร และถามระเบียบการศึกษาพร้อมอ้างอิงหน้าเอกสาร (ไม่ใช่ระบบทางการ)",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f4f3f9" };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getOptionalUser();

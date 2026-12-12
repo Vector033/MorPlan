@@ -25,7 +25,7 @@ export function SectionPicker({ courseNo, onClose }: { courseNo: string; onClose
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className="anim-modal m-auto w-[min(560px,calc(100vw-1.5rem))] rounded-md border border-line bg-white p-0 text-ink shadow-lg backdrop:bg-ink/40"
+      className="anim-modal m-auto w-[min(560px,calc(100vw-1.5rem))] overscroll-contain rounded-md border border-line bg-white p-0 text-ink shadow-lg backdrop:bg-ink/40"
       aria-labelledby="picker-title"
     >
       <div className="flex items-start justify-between gap-3 border-b border-line p-4">
@@ -39,7 +39,7 @@ export function SectionPicker({ courseNo, onClose }: { courseNo: string; onClose
           <XIcon />
         </button>
       </div>
-      <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
+      <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto overscroll-contain">
         {sections.map((s) => {
           const clashes = findConflicts([...others, s]).filter((c) => c.a === s.id || c.b === s.id);
           const isCurrent = current?.id === s.id;

@@ -29,7 +29,15 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
 
   const id = nanoid(10);
-  await db.insert(shares).values({ id, ...parsed.data });
-  await db.insert(events).values({ kind: "share_created", meta: { sections: parsed.data.sections.length } });
+  try {
+    await db.insert(shares).values({ id, ...parsed.data });
+  } catch (e) {
+    console.error("share insert failed:", e instanceof Error ? e.message : "unknown");
+    return NextResponse.json(
+      { error: "ระบบแชร์ลิงก์ขัดข้องชั่วคราว ลองใหม่อีกครั้งหรือส่งออกเป็นรูป/.ics แทน" },
+      { status: 503 },
+    );
+  }
+  await db.insert(events).values({ kind: "share_created", meta: { sections: parsed.data.sections.length } }).catch(() => {});
   return NextResponse.json({ id }, { status: 201 });
 }

@@ -23,6 +23,8 @@ type Ctx = {
   /** False until the workspace has been read, so the first paint never shows a wrong empty state. */
   ready: boolean;
   sync: SyncState;
+  /** Retries loading or saving the signed-in account's workspace after a sync failure. */
+  retrySync: () => void;
   /** Deletes the signed-in account's saved workspace and starts empty; false when the server refused. */
   clearWorkspace: () => Promise<boolean>;
 };
@@ -65,6 +67,7 @@ export function WorkspaceProvider({ children, userId }: { children: React.ReactN
   }));
   const dispatch = useCallback((action: Action) => rootDispatch(action), []);
   const setSync = (sync: SyncState) => rootDispatch({ type: "sync", sync });
+  const [reloadSeq, bumpReload] = useReducer((n: number) => n + 1, 0);
   const lastSaved = useRef<string>("");
   // False when the server copy could not be read: saving then could overwrite plans we never saw.
   const canSave = useRef(false);
@@ -108,7 +111,7 @@ export function WorkspaceProvider({ children, userId }: { children: React.ReactN
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, reloadSeq]);
 
   useEffect(() => {
     if (!ready || owner !== userId) return;
@@ -150,6 +153,28 @@ export function WorkspaceProvider({ children, userId }: { children: React.ReactN
     rootDispatch({ type: "guestHandled" });
   }, []);
 
+  const retrySync = useCallback(async () => {
+    if (userId === null) return;
+    if (!canSave.current) {
+      bumpReload();
+      return;
+    }
+    const json = storableJson(ws);
+    if (json === null || json === lastSaved.current) {
+      setSync("saved");
+      return;
+    }
+    setSync("saving");
+    try {
+      const res = await fetch("/api/workspace", { method: "PUT", headers: { "content-type": "application/json" }, body: json });
+      if (!res.ok) throw new Error(String(res.status));
+      lastSaved.current = json;
+      setSync("saved");
+    } catch {
+      setSync("error");
+    }
+  }, [userId, ws]);
+
   const clearWorkspace = useCallback(async () => {
     if (userId === null) {
       rootDispatch({ type: "hydrate", workspace: emptyWorkspace(), owner: null, sync: "local" });
@@ -171,8 +196,8 @@ export function WorkspaceProvider({ children, userId }: { children: React.ReactN
   const value = useMemo(() => {
     const plan = activePlan(ws);
     const placed = planSections(ws, plan);
-    return { ws, dispatch, plan, placed, conflicts: findConflicts(placed), ready, sync, clearWorkspace };
-  }, [ws, ready, sync, dispatch, clearWorkspace]);
+    return { ws, dispatch, plan, placed, conflicts: findConflicts(placed), ready, sync, retrySync, clearWorkspace };
+  }, [ws, ready, sync, dispatch, retrySync, clearWorkspace]);
 
   return (
     <WorkspaceContext.Provider value={value}>

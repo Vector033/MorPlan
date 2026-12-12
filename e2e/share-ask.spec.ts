@@ -122,6 +122,6 @@ test("a link read for a university is shared only after the student confirms it"
   await expect(adder.getByText("อ่านได้ 12 หน้า", { exact: false })).toBeVisible();
   expect(confirmed).toBe(false);
   await adder.getByRole("button", { name: "ใช้เอกสารนี้ และแชร์ให้เพื่อนมหาวิทยาลัยเดียวกัน" }).click();
-  await expect(page.getByText("ตอบจากเอกสาร", { exact: false })).toContainText("1");
+  await expect(page.locator("main").getByText("ตอบจากเอกสาร", { exact: false })).toContainText("1");
   await expect(adder).toHaveCount(0);
 });

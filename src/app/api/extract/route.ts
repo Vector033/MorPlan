@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { events } from "@/db/schema";
 import { checkExtraction, EXTRACT_SYSTEM, extractedSchema, extractPrompt, redact } from "@/lib/core/extract";
 import { getLlm } from "@/lib/rag/llm";
-import { guardMutation, LIMITS } from "@/lib/security/rate-limit";
+import { guardMutation, LIMITS, readJsonBody } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,7 +18,9 @@ const body = z.object({
 export async function POST(request: Request) {
   const blocked = await guardMutation(request, LIMITS.extract);
   if (blocked) return blocked;
-  const parsed = body.safeParse(await request.json().catch(() => null));
+  const raw = await readJsonBody(request, 200_000);
+  if (!raw.ok) return raw.response;
+  const parsed = body.safeParse(raw.data);
   if (!parsed.success) return NextResponse.json({ error: "วางข้อมูลอย่างน้อย 20 ตัวอักษร และไม่เกิน 40,000 ตัวอักษร" }, { status: 400 });
 
   const llm = getLlm();

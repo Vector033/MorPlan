@@ -17,13 +17,13 @@ export function TermPicker() {
   return (
     <div role="group" aria-labelledby={`${id}l`} className="eyebrow flex flex-wrap items-center gap-1.5">
       <span id={`${id}l`}>ภาคการศึกษา</span>
-      <select aria-label="ภาค" className="rounded-xs border border-line bg-white px-1.5 py-0.5 text-ink" value={semester} onChange={(e) => set(e.target.value, year)}>
+      <select aria-label="ภาค" className="rounded-xs border border-line bg-white px-1.5 py-0.5 text-base text-ink sm:text-xs" value={semester} onChange={(e) => set(e.target.value, year)}>
         <option value="1">1</option>
         <option value="2">2</option>
         <option value="3" title="ภาคฤดูร้อน หรือภาคที่ 3 ของระบบไตรภาค">3</option>
       </select>
       <span aria-hidden>/</span>
-      <select aria-label="ปีการศึกษา" className="rounded-xs border border-line bg-white px-1.5 py-0.5 text-ink" value={year} onChange={(e) => set(semester, e.target.value)}>
+      <select aria-label="ปีการศึกษา" className="rounded-xs border border-line bg-white px-1.5 py-0.5 text-base text-ink sm:text-xs" value={year} onChange={(e) => set(semester, e.target.value)}>
         {years.map((y) => (
           <option key={y} value={y}>
             {y}

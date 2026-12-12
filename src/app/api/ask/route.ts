@@ -5,10 +5,11 @@ import { events } from "@/db/schema";
 import { canonicalUniversity } from "@/lib/core/university";
 import { answerQuestion } from "@/lib/rag/answer";
 import { LEXICAL_THRESHOLD, RAG_RETRIEVER, RAG_SIGNAL, RAG_STRATEGY, RAG_THRESHOLD } from "@/lib/rag/config";
+import { crisisAnswer, isCrisisQuestion } from "@/lib/rag/crisis";
 import { getLlm, LlmError } from "@/lib/rag/llm";
 import { retrievalFor } from "@/lib/rag/server";
 import { pagesSchema, REG_LIMITS } from "@/lib/regulations/pages";
-import { guardMutation, LIMITS } from "@/lib/security/rate-limit";
+import { guardMutation, LIMITS, readJsonBody } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -25,9 +26,12 @@ const body = z
 export async function POST(request: Request) {
   const blocked = await guardMutation(request, LIMITS.ask);
   if (blocked) return blocked;
-  const parsed = body.safeParse(await request.json().catch(() => null));
+  const raw = await readJsonBody(request, 2_000_000);
+  if (!raw.ok) return raw.response;
+  const parsed = body.safeParse(raw.data);
   if (!parsed.success) return NextResponse.json({ error: "เลือกมหาวิทยาลัยและพิมพ์คำถามอย่างน้อย 3 ตัวอักษร" }, { status: 400 });
   const { question, privateDocs } = parsed.data;
+  if (isCrisisQuestion(question)) return NextResponse.json(crisisAnswer());
   const university = canonicalUniversity(parsed.data.university);
 
   try {

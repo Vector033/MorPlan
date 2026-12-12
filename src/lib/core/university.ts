@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolvesToPublicIp, type LookupFn } from "../security/net";
 
 /**
  * Looking up a university's public registration pages. Only metadata (names and
@@ -54,12 +55,21 @@ export function academicUrl(url?: string | null): string | undefined {
 
 /**
  * GET a page, following at most three redirects by hand and only while each hop is
- * still an academic URL, so a fetch never leaves .ac.th / .edu. Null on any other outcome.
+ * still an academic URL, resolves to public IPs only, and never downgrades https -> http.
+ * Null on any other outcome.
  */
-export async function fetchAcademic(url: string, fetchFn: typeof fetch = fetch, timeoutMs = 4_000): Promise<Response | null> {
+export async function fetchAcademic(
+  url: string,
+  fetchFn: typeof fetch = fetch,
+  timeoutMs = 4_000,
+  lookupFn?: LookupFn,
+): Promise<Response | null> {
   try {
     let next = academicUrl(url);
+    const shouldLookup = Boolean(lookupFn) || fetchFn === fetch;
     for (let hop = 0; next && hop < 4; hop++) {
+      const current = new URL(next);
+      if (shouldLookup && !(await resolvesToPublicIp(current.hostname, lookupFn))) return null;
       const res = await fetchFn(next, { redirect: "manual", signal: AbortSignal.timeout(timeoutMs), headers: { "user-agent": "MorPlan link check" } });
       if (res.status < 300 || res.status >= 400) {
         if (res.ok) return res;
@@ -67,7 +77,10 @@ export async function fetchAcademic(url: string, fetchFn: typeof fetch = fetch, 
         return null;
       }
       await res.body?.cancel();
-      next = academicUrl(new URL(res.headers.get("location") ?? "", next).toString());
+      const target = academicUrl(new URL(res.headers.get("location") ?? "", next).toString());
+      if (!target) return null;
+      if (current.protocol === "https:" && new URL(target).protocol === "http:") return null;
+      next = target;
     }
     return null;
   } catch {

@@ -26,7 +26,12 @@ export type UniversityRetrieval = { retrieval: Retrieval; lexical: boolean };
  */
 export async function retrievalFor(university: string, privateDocs: ScopedDoc[]): Promise<UniversityRetrieval | null> {
   const bundled = isCmu(university);
-  const shared = await sharedWithPages(university);
+  let shared: Awaited<ReturnType<typeof sharedWithPages>> = [];
+  try {
+    shared = await sharedWithPages(university);
+  } catch (e) {
+    console.error("rag sharedWithPages failed:", e instanceof Error ? e.message : "unknown");
+  }
   if (bundled && !shared.length && !privateDocs.length) return { retrieval: getRetrieval(), lexical: false };
   if (!shared.length && !privateDocs.length) return null;
 

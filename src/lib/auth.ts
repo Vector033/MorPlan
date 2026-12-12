@@ -17,26 +17,53 @@ export type Account = SessionUser & {
 
 /** Verified current user, or a redirect to /login. Cached per request. */
 export const requireUser = cache(async (): Promise<SessionUser> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) redirect("/login");
-  return { id: data.user.id, email: data.user.email ?? "" };
+  let user: { id: string; email?: string | null } | null = null;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.getUser();
+    if (!error && data.user) user = data.user;
+  } catch {
+    user = null;
+  }
+  if (!user) redirect("/login");
+  return { id: user.id, email: user.email ?? "" };
 });
 
 export const getOptionalUser = cache(async (): Promise<(SessionUser & { name?: string }) | null> => {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return null;
-  const meta = data.user.user_metadata ?? {};
-  return { id: data.user.id, email: data.user.email ?? "", name: String(meta.full_name ?? meta.name ?? "") };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const lookup = (async () => {
+      const supabase = await createClient();
+      return supabase.auth.getUser();
+    })();
+    void lookup.catch(() => {});
+    const { data } = await Promise.race([
+      lookup,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("auth timeout")), 3_000);
+      }),
+    ]);
+    if (!data.user) return null;
+    const meta = data.user.user_metadata ?? {};
+    return { id: data.user.id, email: data.user.email ?? "", name: String(meta.full_name ?? meta.name ?? "") };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 });
 
 /** Everything the account page shows, read from the verified user. */
 export const requireAccount = cache(async (next = "/account"): Promise<Account> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) redirect(`/login?next=${encodeURIComponent(next)}`);
-  const u = data.user;
+  let u: Awaited<ReturnType<Awaited<ReturnType<typeof createClient>>["auth"]["getUser"]>>["data"]["user"] = null;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.getUser();
+    if (!error && data.user) u = data.user;
+  } catch {
+    u = null;
+  }
+  if (!u) redirect(`/login?next=${encodeURIComponent(next)}`);
   const meta = u.user_metadata ?? {};
   const methods = signInMethods(u.identities);
   return {

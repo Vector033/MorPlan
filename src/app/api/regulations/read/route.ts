@@ -3,7 +3,7 @@ import { z } from "zod";
 import { MAX_UPLOAD_BYTES, readPasted, readPdf, readUrl, SourceError, type SourceText } from "@/lib/curriculum/source";
 import { REG_KINDS, toPages } from "@/lib/regulations/pages";
 import { savePending, sharedByUrl } from "@/lib/regulations/store";
-import { guardMutation, LIMITS } from "@/lib/security/rate-limit";
+import { guardMutation, LIMITS, readJsonBody } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -26,7 +26,9 @@ const body = z.object({
 export async function POST(request: Request) {
   const blocked = await guardMutation(request, LIMITS.regulationsRead);
   if (blocked) return blocked;
-  const parsed = body.safeParse(await request.json().catch(() => null));
+  const raw = await readJsonBody(request, 4_500_000);
+  if (!raw.ok) return raw.response;
+  const parsed = body.safeParse(raw.data);
   if (!parsed.success) return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง ตรวจชื่อมหาวิทยาลัยและเอกสารที่ใส่" }, { status: 400 });
   const { university, kind, source } = parsed.data;
 

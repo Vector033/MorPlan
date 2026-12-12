@@ -34,6 +34,19 @@ Pick university, faculty and major from lists (every TCAS university), add the y
 
 Screenshots are taken from the live site with the built-in demo data (made-up courses), Chiang Mai University's bundled regulations and its shared computer science curriculum: `npx tsx scripts/screenshots.mts`.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  Client["Student Browser (Planner + localStorage)"] <-->|"HTTPS + Nonce CSP + Same-Origin JSON"| Next["Next.js 16 App Router + Proxy"]
+  Next -->|"Fail-safe 3s/5s pool + RLS"| Supa["Supabase (Postgres + Auth)"]
+  Next -->|"In-process lexical index"| Rag["BM25 RAG + Bundled Corpus (data/pages.json)"]
+  Next -->|"Optional AI read / extract"| Gemini["Google Gemini API"]
+  Cron["3-Layer Keep-Alive (Vercel Cron / GHA / 12h Monitor)"] -->|"GET /api/health (20s cache, CRON_SECRET bypass)"| Next
+```
+
+Guest planning, bundled Chiang Mai University regulations, and the TCAS university/faculty catalog (`data/programs-th.json`) stay online even if Supabase pauses or stalls.
+
 ## What it does
 
 - **Planner.** Drag a course onto the week grid. While you drag, every section of that course appears as a slot, and slots that would clash are red. Drop on one to place it, or drag it back to the list to remove it. It also works from the keyboard: Space picks up, arrows jump between sections, Space drops, Esc cancels, and screen readers get Thai announcements. On a phone you tap to pick a section and browse one day at a time.
@@ -83,16 +96,19 @@ Page-level recall; a hit counts only if a retrieved chunk is on a gold page.
 
 Known limitation: the central regulations are scanned images, and Tesseract misreads Thai digits (๔↔๕, ๖/๘→๒). 13 answerable questions have a key number the OCR text gets wrong. They are tagged `ocrMismatch`, which is why every citation links to the original page. The questions were drafted with AI help from the documents. The numbers were checked against rendered page images, and a human should still spot-check them.
 
-## Security and privacy
+## Reliability, security and privacy
 
+- **24/7 uptime and graceful fallback:** 3-layer keep-alive (`vercel.json` daily cron, `.github/workflows/keepalive.yml`, plus a 12-hour external monitor) hits `/api/health`, which runs a real table query (`curricula`) and Auth health check behind a 20-second cache (`CRON_SECRET` bypasses cache). Bounded DB pool timeouts (`src/db/index.ts`), 3-second auth timeouts (`src/proxy.ts`, `src/lib/auth.ts`), and static fallbacks keep guest planning, TCAS options, and bundled CMU regulations running if Supabase stalls.
 - **No registration or university credentials, ever.** Section data is pasted by the student and parsed in the browser.
-- **Google sign-in** uses Supabase OAuth with PKCE; `/auth/callback` only redirects to same-site paths. The button appears when `AUTH_GOOGLE_ENABLED=true`, after the Google provider is set up in Supabase (Google Cloud OAuth client, redirect URI `https://<project>.supabase.co/auth/v1/callback`).
-- **CSP with per-request nonces** (`script-src 'nonce-…' 'strict-dynamic'`, `frame-ancestors 'none'`, `object-src 'none'`), plus nosniff, `X-Frame-Options: DENY`, strict referrer and permissions policies, HSTS, no `X-Powered-By`, and `no-store` on API responses. See `src/proxy.ts` and `next.config.ts`.
-- **CSRF:** every state-changing API requires same-origin JSON (which forces a CORS preflight that is never granted). Sign-out checks Origin, and server actions are origin-checked by Next.js.
-- **Rate limits in Postgres** for ask, share, events, workspace sync and sign-in/sign-up. The keys are salted SHA-256 hashes, so no IP address is stored.
-- **Input bounds:** every client-supplied section, plan and share snapshot goes through length-capped zod schemas before it reaches the database.
-- **Database:** RLS is on, and the Supabase `anon`/`authenticated` roles have no table privileges. Only the server's own connection reads or writes. The session cookie is `httpOnly` + `SameSite=Lax`.
-- **Checks:** `src/lib/security/guard.test.ts` covers the guards, `e2e/security.spec.ts` covers headers, forged requests and CSP violations, and Dependabot watches dependencies.
+- **Google sign-in** uses Supabase OAuth with PKCE; `/auth/callback` only redirects to same-site paths, and OAuth `redirectTo` prefers canonical `NEXT_PUBLIC_APP_URL`. The button appears when `AUTH_GOOGLE_ENABLED=true`, after the Google provider is set up in Supabase (Google Cloud OAuth client, redirect URI `https://<project>.supabase.co/auth/v1/callback`).
+- **CSP with per-request nonces** (`script-src 'nonce-…' 'strict-dynamic'`, `frame-ancestors 'none'`, `object-src 'none'`), plus nosniff, `X-Frame-Options: DENY`, strict referrer and permissions policies, HSTS, no `X-Powered-By`, `productionBrowserSourceMaps: false`, and `no-store` on API responses. See `src/proxy.ts` and `next.config.ts`.
+- **SSRF DNS/IP guard:** `fetchAcademic()` allows `.ac.th` / `.edu` hosts only, resolves DNS before each hop to block private, loopback, link-local, and multicast IPs (`src/lib/security/net.ts`), and rejects `https:` to `http:` redirect downgrades.
+- **RAG prompt isolation & crisis guardrail:** retrieved passages and queries are wrapped in escaped `<documents>` and `<question>` tags (`src/lib/rag/answer.ts`). Self-harm queries match a deterministic pre-check (`src/lib/rag/crisis.ts`) and immediately return Thai helpline numbers (`1323`, `02-113-6789`) without calling DB or LLM.
+- **CSRF & payload bounds:** every state-changing API requires same-origin JSON (which forces a CORS preflight that is never granted), bounded JSON body sizes, and length-capped zod schemas. Sign-out checks Origin, and server actions are origin-checked by Next.js.
+- **Shared-table limits & deduplication:** confirmed links in `curricula` and `regulations` deduplicate by normalized `sourceUrl` and cap shared rows per university (30 curricula, 25 regulations).
+- **Rate limits in Postgres** for ask, share, events, workspace sync, and sign-in/sign-up. Keys use salted SHA-256 (`RATE_LIMIT_SALT`), so no raw IP address is stored.
+- **Database:** RLS is on, and the Supabase `anon`/`authenticated` roles have no table privileges (`REVOKE ALL`). Only the server's own connection reads or writes. The session cookie (`sb-morplan-auth`) is `httpOnly` + `SameSite=Lax`.
+- **Checks:** `src/lib/security/guard.test.ts` and `src/lib/security/shared-cap.test.ts` cover the guards, `e2e/security.spec.ts` covers headers, forged requests and CSP violations, and Dependabot watches dependencies.
 
 ## Stack
 
@@ -122,7 +138,7 @@ npm run dev -- -p 3100
 
 | command | what |
 |---|---|
-| `npm test` | 120 unit tests (clash detection incl. property tests, parsers, ics, RAG, eval metrics) |
+| `npm test` | 300 unit tests (clash detection incl. property tests, parsers, ics, RAG, SSRF/health/security, eval metrics) |
 | `npm run test:e2e` | Playwright: mouse drag, keyboard placement + clash, picker, share link, ask, phone view |
 | `npm run eval` | RAG evaluation → `eval/results/latest.{json,md}` |
 | `EVAL_LLM_MODELS=typhoon-2.5-30b-a3b-instruct,claude-haiku-4-5 npm run eval` | compare answer models through a local FreeLLMAPI router (`FREELLMAPI_KEY` in `.env.local`; optional `EVAL_JUDGE_MODEL`, `EVAL_LLM_DELAY_MS`) → `eval/results/llm-compare.{json,md}` |
@@ -138,3 +154,13 @@ npm run dev -- -p 3100
 - The reg import parser was written without a real logged-in results page, because that page isn't public. A saved sample in `samples/` will become a test fixture.
 - Curriculum advisor (`/curriculum`) deployed 2026-11-15 with the CMU computer science curriculum (64+), its major electives and the CMU minors list seeded on production; faculty and major lists from TCAS. Other curricula are read on demand. See `HANDOFF.md`.
 - Any Thai university, account isolation and per-university regulations (`regulations` table, migration 0004) deployed 2026-11-21. Only Chiang Mai University has bundled regulations and an exam table so far; other universities start empty until a student adds a document.
+
+### Production env & 2-minute External Monitor setup
+
+Set these production environment variables in Vercel (in addition to Supabase and Gemini keys):
+
+- `NEXT_PUBLIC_APP_URL=https://morplan.vercel.app` (canonical OAuth redirect origin)
+- `RATE_LIMIT_SALT` (random 32+ character string for hashed rate-limit keys)
+- `CRON_SECRET` (also added as a GitHub repository secret so `keepalive.yml` and Vercel Cron bypass the 20s `/api/health` cache)
+
+External monitor (2 minutes on UptimeRobot or Cron-job.org): create an HTTP `GET` monitor targeting `https://morplan.vercel.app/api/health` every 12 hours (expects HTTP `200`). Together with `vercel.json` (`17 4 * * *`) and `.github/workflows/keepalive.yml`, Supabase stays active without manual pings.

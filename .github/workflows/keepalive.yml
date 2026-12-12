@@ -1,0 +1,44 @@
+name: Keep Supabase Awake
+
+on:
+  schedule:
+    # Twice daily (offset from :00 to avoid top-of-hour runner congestion)
+    - cron: "17 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ vars.KEEPALIVE_BASE_URL || 'https://morplan.vercel.app' }}
+    steps:
+      - name: Ping MorPlan database health endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          auth_header=()
+          if [ -n "$CRON_SECRET" ]; then
+            auth_header=(-H "Authorization: Bearer $CRON_SECRET")
+          fi
+          status=$(curl -sS -o /tmp/health.out -w "%{http_code}" --max-time 25 ${auth_header[@]+"${auth_header[@]}"} "$BASE_URL/api/health")
+          echo "GET $BASE_URL/api/health -> HTTP $status"
+          cat /tmp/health.out
+          echo ""
+
+          if [ "$status" = "200" ]; then
+            exit 0
+          fi
+
+          # Fallback until /api/health is deployed to production: /api/curriculum/options also executes a read-only Postgres query.
+          if [ "$status" = "404" ]; then
+            echo "::warning::/api/health returned 404 (deploy needed); falling back to /api/curriculum/options"
+            fallback_status=$(curl -sS -o /tmp/fallback.out -w "%{http_code}" --max-time 25 "$BASE_URL/api/curriculum/options?university=cmu")
+            echo "GET $BASE_URL/api/curriculum/options?university=cmu -> HTTP $fallback_status"
+            [ "$fallback_status" = "200" ]
+            exit $?
+          fi
+
+          exit 1

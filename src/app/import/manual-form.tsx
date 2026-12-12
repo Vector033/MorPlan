@@ -95,7 +95,7 @@ export function ManualForm({ university }: { university?: string }) {
         <Field label="ชื่อวิชา" name="title" placeholder="INTRO COMP PROG" className="sm:col-span-4" />
         <Field label="ตอนบรรยาย" name="lec" placeholder="001" />
         <Field label="ตอนแล็บ" name="lab" placeholder="000" />
-        <Field label="หน่วยกิต" name="credits" placeholder="3" inputMode="decimal" />
+        <Field label="หน่วยกิต" name="credits" placeholder="3" inputMode="numeric" />
         <Field label="อาจารย์ (คั่นด้วย ,)" name="instructors" className="sm:col-span-3" />
 
         {rows.map((r, i) => (

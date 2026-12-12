@@ -40,14 +40,27 @@ export async function authAction(_prev: AuthState, fd: FormData): Promise<AuthSt
   redirect(safeNext(next));
 }
 
+function canonicalOrigin(h: Headers): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured) {
+    try {
+      const u = new URL(configured);
+      if (u.protocol === "https:" || u.protocol === "http:") return u.origin;
+    } catch {
+      // ignore invalid URL and fall back to request headers
+    }
+  }
+  return h.get("origin") ?? `${process.env.NODE_ENV === "development" ? "http" : "https"}://${h.get("host")}`;
+}
+
 export async function googleSignIn(fd: FormData): Promise<void> {
   const next = safeNext(String(fd.get("next") ?? "/"));
   if (!googleEnabled()) redirect("/login?error=google");
   const h = await headers();
   const limit = await rateLimit(LIMITS.signin, clientId(h));
   if (!limit.ok) redirect("/login?error=rate");
-  // Server actions are same-origin (Next checks Origin), so this is our own address.
-  const origin = h.get("origin") ?? `https://${h.get("host")}`;
+  // Prefer configured canonical URL; fall back to same-origin request headers in dev/local.
+  const origin = canonicalOrigin(h);
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
