@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { ImportForm } from "./import-form";
 
 export const metadata: Metadata = { title: "นำเข้าวิชา" };
 
-export default function ImportPage() {
+export default async function ImportPage() {
+  await connection();
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-3 py-6 sm:px-4">
       <header className="pb-2">

@@ -1,8 +1,5 @@
 {
-  "crons": [
-    {
-      "path": "/api/health",
-      "schedule": "17 4 * * *"
-    }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["sin1"]
 }

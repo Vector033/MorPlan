@@ -48,13 +48,19 @@ async function probeAuth(): Promise<boolean> {
   }
 }
 
+const PUBLIC_HEALTH_CACHE = { "cache-control": "public, s-maxage=60, stale-while-revalidate=300" };
+const NO_STORE = { "cache-control": "no-store" };
+
 /** Lightweight DB + Auth probe with 20s cache; CRON_SECRET bypasses cache for live keep-alive checks. */
 export async function GET(request?: Request) {
   const secret = process.env.CRON_SECRET;
   const bypass = Boolean(secret && request?.headers.get("authorization") === `Bearer ${secret}`);
   const now = Date.now();
   if (!bypass && cached && now < cached.until) {
-    return NextResponse.json(cached.body, { status: cached.status });
+    return NextResponse.json(cached.body, {
+      status: cached.status,
+      headers: cached.status === 200 ? PUBLIC_HEALTH_CACHE : NO_STORE,
+    });
   }
 
   const [dbOk, authOk] = await Promise.all([probeDb(), probeAuth()]);
@@ -62,5 +68,8 @@ export async function GET(request?: Request) {
   const body: HealthBody = { ok, db: dbOk, auth: authOk, ts: new Date().toISOString() };
   const status = ok ? 200 : 503;
   cached = { body, status, until: Date.now() + CACHE_TTL_MS };
-  return NextResponse.json(body, { status });
+  return NextResponse.json(body, {
+    status,
+    headers: !bypass && status === 200 ? PUBLIC_HEALTH_CACHE : NO_STORE,
+  });
 }

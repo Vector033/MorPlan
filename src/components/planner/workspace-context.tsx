@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type Dispatch } from "react";
+import { useSessionUser } from "@/components/session-provider";
 import { findConflicts } from "@/lib/core/conflicts";
 import type { Conflict, Plan, Section, Workspace } from "@/lib/core/types";
 import { activePlan, emptyWorkspace, planSections, workspaceReducer, type Action } from "@/lib/workspace/reducer";
@@ -57,7 +58,9 @@ function rootReducer(state: Root, action: RootAction): Root {
  * Signed in, the database is the only copy: nothing of an account is written to browser storage,
  * so signing out or switching accounts never shows one account's plans to another.
  */
-export function WorkspaceProvider({ children, userId }: { children: React.ReactNode; userId: string | null }) {
+export function WorkspaceProvider({ children, userId: explicitUserId }: { children: React.ReactNode; userId?: string | null }) {
+  const sessionUser = useSessionUser();
+  const userId = explicitUserId !== undefined ? explicitUserId : (sessionUser?.id ?? null);
   const [{ ws, ready, owner, sync, pendingGuest }, rootDispatch] = useReducer(rootReducer, undefined, () => ({
     ws: emptyWorkspace(),
     ready: false,

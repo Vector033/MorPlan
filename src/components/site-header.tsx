@@ -1,10 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { initialOf } from "@/lib/account";
-import { getOptionalUser } from "@/lib/auth";
+import { useSessionUser } from "./session-provider";
 import { NavLinks } from "./nav-links";
 
-export async function SiteHeader() {
-  const user = await getOptionalUser();
+export function SiteHeader() {
+  const user = useSessionUser();
   return (
     <>
       <header className="fluted-glass sticky top-0 z-30 border-b border-line backdrop-blur-md">

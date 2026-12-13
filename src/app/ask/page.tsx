@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { AskForm } from "./ask-form";
 
 export const metadata: Metadata = { title: "ถามระเบียบ" };
 
-export default function AskPage() {
+export default async function AskPage() {
+  await connection();
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-6 sm:px-4">
       <header className="pb-2">
